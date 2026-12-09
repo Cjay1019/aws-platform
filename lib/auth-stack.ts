@@ -108,7 +108,7 @@ export class AuthStack extends cdk.Stack {
     });
     new ssm.StringParameter(this, "IssuerParam", {
       parameterName: "/platform/auth/issuer",
-      stringValue: `https://${this.userPool.userPoolProviderUrl}`,
+      stringValue: this.userPool.userPoolProviderUrl,
     });
     new ssm.StringParameter(this, "DomainParam", {
       parameterName: "/platform/auth/domain",

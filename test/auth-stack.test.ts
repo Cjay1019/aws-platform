@@ -119,6 +119,16 @@ describe("AuthStack domain and parameters", () => {
   });
 });
 
+describe("AuthStack issuer", () => {
+  // The pool's ProviderURL attribute already includes the https:// scheme, so it must be published unmodified.
+  it("publishes the pool's provider URL as the issuer, unmodified", () => {
+    authTemplate.hasResourceProperties("AWS::SSM::Parameter", {
+      Name: "/platform/auth/issuer",
+      Value: { "Fn::GetAtt": [Match.stringLikeRegexp("^UserPool"), "ProviderURL"] },
+    });
+  });
+});
+
 describe("AuthCertStack", () => {
   it("requests a DNS-validated certificate for the sign-in domain", () => {
     certTemplate.hasResourceProperties("AWS::CertificateManager::Certificate", {
