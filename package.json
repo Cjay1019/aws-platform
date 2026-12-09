@@ -1,0 +1,25 @@
+{
+  "name": "aws-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Account-wide AWS resources shared by all apps: GitHub OIDC, deploy roles, shared auth.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "synth": "cdk synth",
+    "diff": "cdk diff",
+    "deploy": "cdk deploy --all"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "aws-cdk": "^2.1149.0",
+    "aws-cdk-lib": "^2.278.0",
+    "constructs": "^10.8.1",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.0",
+    "vitest": "^3.2.7"
+  }
+}
