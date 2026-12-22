@@ -12,6 +12,7 @@ beforeAll(() => {
     env: { account: "111111111111", region: "us-east-2" },
     clientNames: ["app", "app-dev"],
     allowedOrigins: ["https://app.example.com"],
+    domain: { domainName: "api.example.com", hostedZoneId: "Z123", hostedZoneName: "example.com" },
   });
   template = Template.fromStack(stack);
 });
@@ -41,7 +42,16 @@ describe("ProfileStack", () => {
     });
   });
 
+  it("serves the API from the custom domain", () => {
+    template.hasResourceProperties("AWS::ApiGatewayV2::DomainName", { DomainName: "api.example.com" });
+    template.resourceCountIs("AWS::ApiGatewayV2::ApiMapping", 1);
+    template.resourceCountIs("AWS::Route53::RecordSet", 2);
+  });
+
   it("publishes the API URL to SSM", () => {
-    template.hasResourceProperties("AWS::SSM::Parameter", { Name: "/platform/profile/apiUrl" });
+    template.hasResourceProperties("AWS::SSM::Parameter", {
+      Name: "/platform/profile/apiUrl",
+      Value: "https://api.example.com",
+    });
   });
 });

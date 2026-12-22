@@ -15,7 +15,7 @@ It's a small CDK app in TypeScript. It's deployed by hand with your own AWS cred
 | `Platform-GithubOidc`  | main      | The GitHub OIDC identity provider, and one deploy role per app (`gha-deploy-<app>`). |
 | `Platform-AuthCert`    | us-east-1 | The certificate for the sign-in domain. Cognito custom domains only accept certificates from us-east-1. |
 | `Platform-Auth`        | main      | The Cognito user pool, its custom domain (Route 53 alias), one app client per app, and SSM parameters for apps to read. |
-| `Platform-Profile`     | main      | The profile table, and the HTTP API and Lambdas in front of it. |
+| `Platform-Profile`     | main      | The profile table, the HTTP API and Lambdas in front of it, and the API's `api.<zone>` domain and certificate. |
 
 ### Deploy roles
 
@@ -40,7 +40,7 @@ Apps find the pool through SSM parameters in the main region:
 
 ### Shared profiles
 
-The API URL is published at `/platform/profile/apiUrl`. Requests send the user's Cognito ID token as `Authorization: Bearer <token>`. Every app client's tokens are accepted, and CORS allows each client's logout URL origin.
+The API is served from `api.<HOSTED_ZONE_NAME>`, and its URL is published at `/platform/profile/apiUrl`. Requests send the user's Cognito ID token as `Authorization: Bearer <token>`. Every app client's tokens are accepted, and CORS allows each client's logout URL origin.
 
 | Request     | Behavior |
 |-------------|----------|

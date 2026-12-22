@@ -65,5 +65,6 @@ const profile = new ProfileStack(app, "Platform-Profile", {
   env,
   clientNames: clients.map((c) => c.name),
   allowedOrigins: clients.flatMap((c) => c.logoutUrls.map((url) => new URL(url).origin)),
+  domain: { ...domain, domainName: `api.${domain.hostedZoneName}` },
 });
 profile.addDependency(auth);
