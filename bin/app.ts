@@ -5,6 +5,7 @@ import { AuthStack } from "../lib/auth-stack.js";
 import { resolveAuthDomain } from "../lib/config.js";
 import { resolveEnv } from "../lib/env.js";
 import { GithubOidcStack } from "../lib/github-oidc-stack.js";
+import { ProfileStack } from "../lib/profile-stack.js";
 
 // Cognito custom domains only accept certificates from us-east-1.
 const CERT_REGION = "us-east-1";
@@ -15,7 +16,10 @@ const env = resolveEnv(resolve(__dirname, "../.env"));
 
 new GithubOidcStack(app, "Platform-GithubOidc", {
   env,
-  deployRoles: [{ name: "voice-tracker", repo: "Cjay1019/voice-tracker", environment: "production" }],
+  deployRoles: [
+    { name: "voice-tracker", repo: "Cjay1019/voice-tracker", environment: "production" },
+    { name: "app-shell", repo: "Cjay1019/app-shell", environment: "production" },
+  ],
 });
 
 const domain = resolveAuthDomain();
@@ -26,21 +30,40 @@ const authCert = new AuthCertStack(app, "Platform-AuthCert", {
   domain,
 });
 
-new AuthStack(app, "Platform-Auth", {
+const clients = [
+  {
+    name: "voice-tracker",
+    callbackUrls: ["https://voicetracker.connerleigh.com/callback"],
+    logoutUrls: ["https://voicetracker.connerleigh.com/"],
+  },
+  {
+    name: "voice-tracker-dev",
+    callbackUrls: ["http://localhost:3000/callback"],
+    logoutUrls: ["http://localhost:3000/"],
+  },
+  {
+    name: "app-shell",
+    callbackUrls: ["https://gallery.connerleigh.com/callback"],
+    logoutUrls: ["https://gallery.connerleigh.com/"],
+  },
+  {
+    name: "app-shell-dev",
+    callbackUrls: ["http://localhost:4000/callback"],
+    logoutUrls: ["http://localhost:4000/"],
+  },
+];
+
+const auth = new AuthStack(app, "Platform-Auth", {
   env,
   crossRegionReferences: true,
   domain,
   certificate: authCert.certificate,
-  clients: [
-    {
-      name: "voice-tracker",
-      callbackUrls: ["https://voicetracker.connerleigh.com/callback"],
-      logoutUrls: ["https://voicetracker.connerleigh.com/"],
-    },
-    {
-      name: "voice-tracker-dev",
-      callbackUrls: ["http://localhost:3000/callback"],
-      logoutUrls: ["http://localhost:3000/"],
-    },
-  ],
+  clients,
 });
+
+const profile = new ProfileStack(app, "Platform-Profile", {
+  env,
+  clientNames: clients.map((c) => c.name),
+  allowedOrigins: clients.flatMap((c) => c.logoutUrls.map((url) => new URL(url).origin)),
+});
+profile.addDependency(auth);

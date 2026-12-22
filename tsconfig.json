@@ -13,6 +13,6 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["bin", "lib", "test"],
+  "include": ["bin", "lib", "services", "test"],
   "exclude": ["node_modules", "cdk.out"]
 }

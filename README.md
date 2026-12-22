@@ -4,6 +4,7 @@ Account-wide AWS resources that more than one app depends on. Each app repo keep
 
 - **GitHub OIDC trust and deploy roles**, so GitHub Actions can deploy without stored AWS keys.
 - **A shared Cognito user pool**, so every app signs users in through one place.
+- **A shared profile service**, so a user's name and theme follow them between apps.
 
 It's a small CDK app in TypeScript. It's deployed by hand with your own AWS credentials, and there's no CI for it, because it holds the account's trust and sign-in setup and changes rarely.
 
@@ -14,6 +15,7 @@ It's a small CDK app in TypeScript. It's deployed by hand with your own AWS cred
 | `Platform-GithubOidc`  | main      | The GitHub OIDC identity provider, and one deploy role per app (`gha-deploy-<app>`). |
 | `Platform-AuthCert`    | us-east-1 | The certificate for the sign-in domain. Cognito custom domains only accept certificates from us-east-1. |
 | `Platform-Auth`        | main      | The Cognito user pool, its custom domain (Route 53 alias), one app client per app, and SSM parameters for apps to read. |
+| `Platform-Profile`     | main      | The profile table, and the HTTP API and Lambdas in front of it. |
 
 ### Deploy roles
 
@@ -36,6 +38,17 @@ Apps find the pool through SSM parameters in the main region:
 | `/platform/auth/domain`           | The hosted sign-in URL (`https://<AUTH_DOMAIN_NAME>`) |
 | `/platform/auth/clients/<name>`   | The app client ID for each app |
 
+### Shared profiles
+
+The API URL is published at `/platform/profile/apiUrl`. Requests send the user's Cognito ID token as `Authorization: Bearer <token>`. Every app client's tokens are accepted, and CORS allows each client's logout URL origin.
+
+| Request     | Behavior |
+|-------------|----------|
+| `GET /me`   | Returns `{ name, darkModeOn }`, creating the profile on first access. `?darkModeOn=true` sets the theme of a new profile. |
+| `PATCH /me` | Updates `name`, `darkModeOn` or both. |
+
+The table is retained and has deletion protection.
+
 ## Setup
 
 You need Node 22.12 or newer and AWS credentials for the account (for example an SSO profile) with admin access.
@@ -53,7 +66,7 @@ Other scripts: `npm run typecheck`, `npm test`, `npm run synth` and `npm run dif
 
 1. **Deploy role:** add an entry to `deployRoles` in `bin/app.ts` with the app's name, GitHub repo and environment.
 2. **Sign-in client:** add an entry to `clients` with the app's name, callback URLs and logout URLs. Add a second `<name>-dev` client with localhost URLs if the app runs locally.
-3. Run `npm run deploy`.
+3. Run `npm run deploy`. This also lets the new client call the profile API.
 4. In the app, read `/platform/auth/*` from SSM, point its JWT authorizer at the issuer and its own client ID, and set `gha-deploy-<name>` as the role its workflow assumes.
 
 ## Things to know
